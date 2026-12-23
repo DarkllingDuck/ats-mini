@@ -29,6 +29,10 @@ class BleUartPeripheral : public BlePeripheral, public Stream, protected BLEChar
 public:
   BleUartPeripheral() = default;
 
+  // Pairing code for the next begin(); 0 leaves the service open.
+  void requirePin(uint32_t code) { pin = code; }
+  void pump() { pumpTx(); }
+
   int available() override;
   int peek() override;
   int read() override;
@@ -44,6 +48,7 @@ public:
 
 protected:
   void configureDefaults() override;
+  void configureSecurity() override;
   void createServices() override;
   void destroyServices() override;
   void configureAdvertising(BLEAdvertising& advertising) override;
@@ -62,6 +67,7 @@ private:
   void clearPendingTx();
   void resetTxSession();
 
+  uint32_t pin = 0;
   BLEService* service = nullptr;
   BLECharacteristic* txCh = nullptr;
   BLECharacteristic* rxCh = nullptr;

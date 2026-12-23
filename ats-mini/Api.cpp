@@ -61,6 +61,7 @@ static const Setting settingList[] =
     ASSIGN(audioClamp = v; if(AUDIO_MUTE >= 0 && muteOn(MUTE_FORCE)) muteOn(MUTE_FORCE, true)) },
   { "autoAntCap",    0,   1, ACCESS(autoAntennaCapacitor),
     ASSIGN(if(autoAntennaCapacitor != (bool)v) { autoAntennaCapacitor = v; if(currentMode != FM) selectBand(bandIdx, false); }) },
+  { "autoSquelch",   0,   3, ACCESS(autoSquelch), ASSIGN(autoSquelch = v) },
   { "audioStream",   0,   1, ACCESS(audioStreamEnabled), ASSIGN(audioStreamEnabled = v) },
 };
 
@@ -90,6 +91,7 @@ static void addState(JsonObject o)
 {
   o["freq"] = currentFrequency;
   o["band"] = getCurrentBand()->bandName;
+  o["bandIndex"] = bandIdx;
   o["bandMin"] = getCurrentBand()->minimumFreq;
   o["bandMax"] = getCurrentBand()->maximumFreq;
   o["mode"] = bandModeDesc[currentMode];
@@ -102,6 +104,8 @@ static void addState(JsonObject o)
   o["mute"] = muteOn(MUTE_MAIN);
   o["speaker"] = !speakerIsOff();
   o["squelch"] = currentSquelch[currentMode] & 0x7f;
+  o["autoSquelch"] = autoSquelch;
+  o["squelched"] = muteOn(MUTE_SQUELCH);
   o["squelchSnr"] = (currentSquelch[currentMode] & 0x80) != 0;
   o["softmute"] = softMuteMaxAttIdx;
   o["avc"] = isSSB() ? SsbAvcIdx : AmAvcIdx;
@@ -123,6 +127,7 @@ static void addOptions(JsonObject o)
   {
     JsonObject b = list.add<JsonObject>();
     b["name"] = bands[i].bandName;
+    b["mode"] = bandModeDesc[bands[i].defaultMode];
     b["min"] = bands[i].minimumFreq;
     b["max"] = bands[i].maximumFreq;
   }
@@ -140,10 +145,17 @@ static void addOptions(JsonObject o)
   for(const Setting &setting : settingList) s[setting.name] = setting.get();
   s["wifiMode"] = wifiModeIdx;
   o["name"] = receiverName;
+  o["blePin"] = blePin();
 }
 
 static const char *applySet(JsonObjectConst in)
 {
+  if(!in["bandIndex"].isNull()) // Band names repeat (15M), indexes do not
+  {
+    int i = in["bandIndex"].as<int>();
+    if(i < 0 || i >= getTotalBands()) return "unknown band";
+    if(i != bandIdx) doBand(i - bandIdx);
+  }
   if(in["band"].is<const char *>())
   {
     int i = 0;
@@ -159,6 +171,8 @@ static const char *applySet(JsonObjectConst in)
   {
     int mode = findMode(in["mode"]);
     if(mode < 0 || !setMode(mode)) return "mode not available on this band";
+    // The old mode may have rounded the frequency: apply it again
+    if(!in["freq"].isNull()) setVfoFrequency(vfoIdx, in["freq"].as<uint32_t>());
   }
   if(!in["step"].isNull())
   {
@@ -546,27 +560,35 @@ static void serialSend(const String &text)
   Serial.println();
 }
 
-bool apiSerialLoop(bool discardOther, bool &redraw)
+struct LineReader
 {
-  static String line;
-  static bool collecting = false;
-  static uint32_t lastByte = 0;
+  String line;
+  bool collecting = false;
+  uint32_t lastByte = 0;
+};
+
+// Collect '{...}\n' lines from a byte stream and write the replies back.
+static bool apiStreamLoop(Stream &stream, LineReader &reader, bool discardOther, bool &redraw, void (*send)(const String &))
+{
+  String &line = reader.line;
+  bool &collecting = reader.collecting;
+  uint32_t &lastByte = reader.lastByte;
   if(collecting && millis() - lastByte > 5000) collecting = false;
 
   if(!collecting)
   {
-    while(Serial.available() && discardOther && Serial.peek() != '{') Serial.read();
-    if(!Serial.available() || Serial.peek() != '{') return false;
+    while(stream.available() && discardOther && stream.peek() != '{') stream.read();
+    if(!stream.available() || stream.peek() != '{') return false;
     collecting = true;
     line = "";
   }
-  while(Serial.available())
+  while(stream.available())
   {
-    char c = Serial.read();
+    char c = stream.read();
     lastByte = millis();
     if(c == '\n' || c == '\r')
     {
-      serialSend(apiHandle(line.c_str()));
+      send(apiHandle(line.c_str()));
       redraw = line.indexOf("\"get\"") < 0;
       collecting = false;
       line = "";
@@ -576,4 +598,16 @@ bool apiSerialLoop(bool discardOther, bool &redraw)
     line += c;
   }
   return true;
+}
+
+bool apiSerialLoop(bool discardOther, bool &redraw)
+{
+  static LineReader reader;
+  return apiStreamLoop(Serial, reader, discardOther, redraw, serialSend);
+}
+
+bool apiBleLoop(Stream &stream, void (*send)(const String &), bool &redraw)
+{
+  static LineReader reader;
+  return apiStreamLoop(stream, reader, false, redraw, send);
 }

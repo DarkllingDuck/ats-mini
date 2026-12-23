@@ -17,10 +17,19 @@ void drawLayoutBig()
   char text[64];
 
   // Top row: band, mode, indicators
-  snprintf(text, sizeof(text), "%s %s %s", getCurrentBand()->bandName, bandModeDesc[currentMode], vfoIdx ? "B" : "A");
+  const Band *band = getCurrentBand();
+  const char *kind = band->bandType == FM_BAND_TYPE ? "Radio" :
+    !strcmp(band->bandName, "ALL") ? "All HF" :
+    !strcmp(band->bandName, "CB") ? "" :
+    band->defaultMode != AM ? "Ham" :
+    band->bandType == LW_BAND_TYPE ? "Long wave" :
+    band->maximumFreq <= 3500000 ? "Medium wave" : "Shortwave";
   spr.setTextDatum(TL_DATUM);
   spr.setTextColor(TH.band_text);
-  spr.drawString(text, 2, 2, FONT_LARGE);
+  int x = 2 + spr.drawString(band->bandName, 2, 2, FONT_LARGE) + 5;
+  x += spr.drawString(kind, x, 8, FONT_SMALL) + 8;
+  snprintf(text, sizeof(text), "%s %s", bandModeDesc[currentMode], vfoIdx ? "B" : "A");
+  spr.drawString(text, x, 2, FONT_LARGE);
   drawSaveIndicator(200, SAVE_OFFSET_Y);
   drawBleIndicator(214, BLE_OFFSET_Y);
   bool hasVoltage = drawBattery(BATT_OFFSET_X, BATT_OFFSET_Y);
@@ -32,8 +41,11 @@ void drawLayoutBig()
   else snprintf(text, sizeof(text), "%lu", (unsigned long)currentFrequency / 1000);
   spr.setTextDatum(TC_DATUM);
   spr.setTextColor(TH.freq_text);
-  spr.setTextSize(1.35f);
-  spr.drawString(text, 138, 30, FONT_DIGITS);
+  // Shrink long frequencies so they always fit left of the unit
+  spr.setFont(FONT_DIGITS);
+  float scale = min(1.35f, 258.0f / spr.textWidth(text));
+  spr.setTextSize(scale);
+  spr.drawString(text, 134, 30 + (int)((1.35f - scale) * 24), FONT_DIGITS);
   spr.setTextSize(1);
   spr.setTextDatum(TL_DATUM);
   spr.setTextColor(TH.funit_text);

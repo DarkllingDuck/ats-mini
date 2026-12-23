@@ -75,6 +75,7 @@ int8_t SsbSoftMuteIdx = 4;              // Default SSB = 4, range = 0 to 32
 // Menu options
 uint8_t volume = DEFAULT_VOLUME;        // Volume, range = 0 (muted) - 63
 uint8_t currentSquelch[4] = {0};        // Squelch per mode: lower 7 bits = threshold, high bit selects SNR (1) vs RSSI (0)
+uint8_t autoSquelch = 0;
 uint8_t FmRegionIdx = 0;                // FM Region
 
 uint16_t currentBrt = 130;              // Display brightness, range = 10 to 255 in steps of 5
@@ -664,6 +665,27 @@ bool processRssiSnr()
   int newRSSI = rx.getCurrentRSSI();
   int newSNR = rx.getCurrentSNR();
 
+  if(autoSquelch)
+  {
+    // FM/AM open on SNR. SSB has no usable SNR: compare with a slowly rising
+    // noise floor, restarted on every band or mode change.
+    static float floorRssi = 127;
+    static int floorKey = -1;
+    static uint32_t lastOpen = 0;
+    const uint32_t now = millis();
+    const int key = bandIdx * 8 + currentMode;
+    if(key != floorKey) { floorKey = key; floorRssi = newRSSI; }
+    floorRssi = min<float>(newRSSI, floorRssi + 0.02f);
+    static const uint8_t fmSnr[] = {2, 5, 10}, amSnr[] = {3, 7, 12}, margin[] = {4, 8, 14};
+    const int level = autoSquelch - 1;
+    const bool signal = isSSB() ? newRSSI >= floorRssi + margin[level]
+                                : newSNR >= (currentMode == FM ? fmSnr : amSnr)[level];
+    if(signal) lastOpen = now;
+    // Hang for a moment so fading does not chop the audio
+    const bool mute = now - lastOpen > 1500;
+    if(mute != muteOn(MUTE_SQUELCH)) muteOn(MUTE_SQUELCH, mute);
+  }
+  else {
   // Apply squelch if the volume is not muted
   uint8_t squelchValue = currentSquelch[currentMode] & 0x7f;
   uint8_t squelchParam = (currentSquelch[currentMode] & 0x80)? newSNR:newRSSI;
@@ -681,6 +703,7 @@ bool processRssiSnr()
   else if(muteOn(MUTE_SQUELCH))
   {
     muteOn(MUTE_SQUELCH, false);
+  }
   }
 
   // G8PTN: Based on 1.2s interval, update RSSI & SNR

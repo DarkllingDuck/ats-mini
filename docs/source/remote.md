@@ -349,3 +349,13 @@ The receiver has no audio path into the ESP32, so this needs a hardware mod: an 
 ### SDR++ and SDR#
 
 `python pc/rtltcp_bridge.py` offers an RTL-TCP server on port 1234. The samples are synthesized from signal sweeps: the waterfall and tuning work, demodulation does not.
+
+### Android app and Bluetooth
+
+Build the app with `python android/build.py`. It contains the same page as the web app and connects over Wi-Fi or Bluetooth.
+
+For Bluetooth, set `Settings -> Bluetooth -> Ad hoc` on the receiver and pair with the PIN shown on its screen when a device connects. Ad hoc mode now requires this pairing for every client. JSON lines are accepted over the same serial service.
+
+### Auto squelch
+
+`autoSquelch` (0 off, 1-3) mutes noise between stations. FM and AM use the SNR; SSB compares the signal with its noise floor. On the receiver, hold the button for half a second in the Squelch menu while it is off to cycle RSSI, SNR and Auto.

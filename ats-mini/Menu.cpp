@@ -826,7 +826,11 @@ static void clickSquelch(bool shortPress)
 {
   if(shortPress)
   {
-    if(currentSquelch[currentMode] & 0x7f)
+    if(autoSquelch)
+      autoSquelch = currentSquelch[currentMode] = 0;
+    else if(currentSquelch[currentMode] == 0x80)
+      autoSquelch = 2;
+    else if(currentSquelch[currentMode] & 0x7f)
       currentSquelch[currentMode] &= 0x80;
     else
       currentSquelch[currentMode] ^= 0x80;
@@ -2040,7 +2044,12 @@ static void drawSquelch(int x, int y)
 
   uint8_t squelchValue = currentSquelch[currentMode] & 0x7f;
   bool squelchParam = currentSquelch[currentMode] & 0x80;
-  if(squelchValue)
+  if(autoSquelch)
+  {
+    drawMenuText("Auto", cx, 60+y, FONT_LARGE);
+    spr.drawNumber(autoSquelch, cx, 90+y, FONT_LARGE);
+  }
+  else if(squelchValue)
   {
     spr.drawNumber(squelchValue, cx, 60+y, FONT_LARGE);
     drawMenuText(squelchParam? "dB":"dBuV", cx, 90+y, FONT_LARGE);

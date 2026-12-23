@@ -246,6 +246,7 @@ void prefsSave(uint32_t items)
     prefs.putUChar("DSPPatchset", dspPatchesIdx);  // DSP patches
     prefs.putUChar("UILayout",    uiLayoutIdx);    // UI Layout
     prefs.putBool("SpeakerOff", speakerIsOff());
+    prefs.putUChar("AutoSql", autoSquelch);
     prefs.putBool("AudioStream", audioStreamEnabled);
     prefs.putChar("WiFiPower", wifiPowerDbm.load());
     prefs.putChar("BLEPower", blePowerDbm);
@@ -346,6 +347,7 @@ bool prefsLoad(uint32_t items)
     uiLayoutIdx    = prefs.getUChar("UILayout", uiLayoutIdx);   // UI Layout
     speakerSet(!prefs.getBool("SpeakerOff", false));
     audioStreamEnabled = prefs.getBool("AudioStream", false);
+    autoSquelch    = prefs.getUChar("AutoSql", 0);
     int8_t savedWiFiPowerDbm = prefs.getChar("WiFiPower", WIFI_POWER_DEFAULT_DBM);
     int8_t savedBlePowerDbm = prefs.getChar("BLEPower", BLE_POWER_DEFAULT_DBM);
     wifiPowerDbm = wifiPowerValid(savedWiFiPowerDbm) ? savedWiFiPowerDbm : WIFI_POWER_DEFAULT_DBM;

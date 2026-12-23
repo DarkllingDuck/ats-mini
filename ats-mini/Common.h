@@ -199,6 +199,7 @@ extern uint8_t snr;
 
 extern uint8_t volume;
 extern uint8_t currentSquelch[];
+extern uint8_t autoSquelch; // 0 = off, 1..3 = weak..strong noise muting
 extern uint32_t currentFrequency;  // Hz
 extern uint8_t currentMode;
 extern uint16_t currentCmd;

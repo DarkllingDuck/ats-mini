@@ -19,4 +19,7 @@ bool apiTick();
 // USB serial lines starting with '{'. Returns true if input was consumed.
 bool apiSerialLoop(bool discardOther, bool &redraw);
 
+// Same for the Bluetooth serial service.
+bool apiBleLoop(Stream &stream, void (*send)(const String &), bool &redraw);
+
 #endif // API_H

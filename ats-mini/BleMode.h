@@ -4,6 +4,8 @@
 #include "Remote.h"
 #include "BleUartPeripheral.h"
 
+// Six digit pairing code of this receiver.
+uint32_t blePin();
 void bleInit(uint8_t bleMode);
 void bleStop();
 int8_t getBleStatus();

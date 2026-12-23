@@ -5,6 +5,7 @@
 #include "Utils.h"
 #include "Storage.h"
 #include "BleHidCentral.h"
+#include "Api.h"
 #include "BleMode.h"
 #include <host/ble_store.h>
 
@@ -44,6 +45,30 @@ static BleUartPeripheral BLESerial;
 static BleHidCentral BLEHid;
 static RemoteState remoteBLEState;
 static bool hidPushAndRotate = false;
+
+uint32_t blePin()
+{
+  static uint32_t pin = 0;
+  if(!pin)
+  {
+    Preferences store; // Not the shared instance: it may be open
+    store.begin("ble", false, STORAGE_PARTITION);
+    pin = store.getUInt("pin", 0);
+    if(!pin)
+    {
+      pin = 100000 + esp_random() % 900000;
+      store.putUInt("pin", pin);
+    }
+    store.end();
+  }
+  return pin;
+}
+
+static void bleSend(const String &text)
+{
+  BLESerial.write((const uint8_t *)text.c_str(), text.length());
+  BLESerial.write('\n');
+}
 
 static void bleControllerDisable()
 {
@@ -126,6 +151,8 @@ void bleInit(uint8_t bleMode)
     case BLE_ADHOC:
     case BLE_KENWOOD:
     case BLE_FMDX:
+      // Only the Ad hoc mode, which carries the remote app, asks for pairing
+      BLESerial.requirePin(bleMode == BLE_ADHOC ? blePin() : 0);
       BLESerial.begin(receiverName.c_str());
       break;
     case BLE_HID:
@@ -153,6 +180,22 @@ bool blePushAndRotate()
 bool bleLoop(uint8_t bleMode)
 {
   if(bleMode != BLE_HID) hidPushAndRotate = false;
+  if(bleMode == BLE_ADHOC)
+  {
+    static bool wasConnected = false;
+    const bool connected = BLESerial.isConnected();
+    if(connected && !wasConnected)
+    {
+      char text[24];
+      snprintf(text, sizeof(text), "PIN %06lu", (unsigned long)blePin());
+      statusShow("Bluetooth connected", text, 20000);
+    }
+    wasConnected = connected;
+    bool redraw = false;
+    BLESerial.pump();
+    if(apiBleLoop(BLESerial, bleSend, redraw)) return redraw;
+  }
+
   if (bleMode == BLE_ADHOC || bleMode == BLE_KENWOOD || bleMode == BLE_FMDX)
     return remoteLoop(BLESerial, remoteBLEState, bleReadInput,
                       selectedProtocol(bleMode));

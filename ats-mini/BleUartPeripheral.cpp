@@ -1,3 +1,4 @@
+#include <BLESecurity.h>
 #include "BleUartPeripheral.h"
 #include <host/ble_hs.h>
 
@@ -97,6 +98,13 @@ void BleUartPeripheral::configureDefaults()
   ble_gap_set_prefered_default_le_phy(BLE_GAP_LE_PHY_ANY_MASK, BLE_GAP_LE_PHY_ANY_MASK);
 }
 
+void BleUartPeripheral::configureSecurity()
+{
+  BLESecurity::setAuthenticationMode(pin != 0, pin != 0, true);
+  BLESecurity::setCapability(pin ? ESP_IO_CAP_OUT : ESP_IO_CAP_NONE);
+  if(pin) BLESecurity::setPassKey(true, pin);
+}
+
 void BleUartPeripheral::createServices()
 {
   if (service != nullptr) return;
@@ -107,7 +115,8 @@ void BleUartPeripheral::createServices()
   service = currentServer->createService(UART_SERVICE_UUID);
   txCh = service->createCharacteristic(UART_CHARACTERISTIC_UUID_TX, BLECharacteristic::PROPERTY_NOTIFY);
   txCh->setCallbacks(this);
-  rxCh = service->createCharacteristic(UART_CHARACTERISTIC_UUID_RX, BLECharacteristic::PROPERTY_WRITE_NR);
+  rxCh = service->createCharacteristic(UART_CHARACTERISTIC_UUID_RX, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR |
+    (pin ? BLECharacteristic::PROPERTY_WRITE_ENC | BLECharacteristic::PROPERTY_WRITE_AUTHEN : 0));
   rxCh->setCallbacks(this);
   service->start();
 }
