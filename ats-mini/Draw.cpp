@@ -463,6 +463,9 @@ void drawScreen()
     case UI_SMETER:
       drawLayoutSmeter();
       break;
+    case UI_BIG:
+      drawLayoutBig();
+      break;
     default:
       drawLayoutDefault();
       break;

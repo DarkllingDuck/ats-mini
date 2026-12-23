@@ -38,7 +38,8 @@ static void webNavigation(String &out, const char *activePage)
 {
   static const struct { const char *name; const char *path; } pages[] =
   {
-    {"Status", "/"},
+    {"Remote", "/"},
+    {"Status", "/status"},
     {"Memory", "/memory"},
     {"Config", "/config"},
     {"Wi-Fi", "/wifi"},

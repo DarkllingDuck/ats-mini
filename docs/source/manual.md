@@ -35,8 +35,9 @@ Controls are implemented through the encoder knob:
 | Gesture                | Result                                                                |
 |------------------------|-----------------------------------------------------------------------|
 | Rotate                 | Tunes frequency or adjusts volume in VFO mode, navigates menus, adjusts parameters.                  |
-| Click (<0.5 sec)       | Opens menu, selects.                                                  |
-| Short press (>0.5 sec) | Selects the other dial function in VFO mode, context-dependent action in other modes. |
+| Click                  | Main screen: opens menu. Menus: selects.                              |
+| Hold 0.25-0.5 sec      | Main screen: volume (or frequency, if the dial controls volume).      |
+| Short press (>0.5 sec) | Main screen: speaker on/off. Menus: context-dependent action.         |
 | Long press (>2 sec)    | Sleep on/off.                                                         |
 | Press and rotate       | Direct frequency input mode, fine tuning in Seek mode.                |
 

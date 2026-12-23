@@ -1,4 +1,6 @@
 #include "Web.h"
+#include "Api.h"
+#include "PageApp.h"
 #include "Common.h"
 #include "Storage.h"
 #include "Themes.h"
@@ -257,7 +259,14 @@ void webInit()
   if(initialized) return;
   initialized = true;
 
-  server.on("/", HTTP_ANY, [] (AsyncWebServerRequest *request) {
+  apiRegister(server, webIsAuthenticated);
+
+  server.on("/", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    request->send(200, "text/html", (const uint8_t *)pageApp, strlen(pageApp));
+  });
+
+  server.on("/status", HTTP_GET, [] (AsyncWebServerRequest *request) {
     request->send(200, "text/html", webRadioPage());
   });
 
@@ -733,7 +742,7 @@ static const String webRadioPage()
     {"frequency", freq}, {"mode", bandModeDesc[currentMode]},
     {"rssi", String(rssi)}, {"snr", String(snr)}, {"battery", String(webBatteryVoltage())}
   }, {
-    {"navigation", [](String &out) { webNavigation(out, "/"); }}
+    {"navigation", [](String &out) { webNavigation(out, "/status"); }}
   });
 }
 

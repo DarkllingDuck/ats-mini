@@ -2,6 +2,7 @@
 #define BUTTON_H
 
 #define DEBOUNCE_INTERVAL    50
+#define MEDIUM_PRESS_INTERVAL 250
 #define SHORT_PRESS_INTERVAL 500
 #define LONG_PRESS_INTERVAL  2000
 
@@ -12,6 +13,7 @@ class ButtonTracker {
       bool wasClicked;      // Released after <0.5s press
       bool wasShortPressed; // Released after >0.5s press
       bool isLongPressed;   // Still pressed after >2s
+      bool isMedium;        // With wasClicked: held 0.25..0.5s
     };
 
   ButtonTracker();

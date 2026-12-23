@@ -357,9 +357,9 @@ static uint8_t dateTimeSecond;
 //
 // UI Layout Menu
 //
-uint8_t uiLayoutIdx = 0;
+uint8_t uiLayoutIdx = UI_BIG;
 const char *const uiLayoutDesc[] =
-{ "Default", "S-Meter" };
+{ "Default", "S-Meter", "Big" };
 
 int getTotalUILayouts() { return(ITEM_COUNT(uiLayoutDesc)); }
 
@@ -567,6 +567,16 @@ const Bandwidth *getCurrentBandwidth()
 const Bandwidth *getDefaultBandwidth()
 {
   return(&bandwidths[currentMode][defaultBwIdx[currentMode]]);
+}
+
+const char *bandwidthDesc(int idx)
+{
+  return idx >= 0 && idx <= getLastBandwidth(currentMode) ? bandwidths[currentMode][idx].desc : nullptr;
+}
+
+const char *stepDesc(int idx)
+{
+  return idx >= 0 && idx <= getLastStep(currentMode) ? steps[currentMode][idx].desc : nullptr;
 }
 
 static void setBandwidth()

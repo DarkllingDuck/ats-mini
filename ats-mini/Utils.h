@@ -33,6 +33,9 @@ bool sleepOn(int x = 2);
 bool muteOn(uint8_t mode, int x = 2, bool muteAmp = false);
 void receiverShutdown();
 void enableAmp();
+// Speaker-only mute: the chip keeps playing for headphones and audio capture.
+void speakerSet(bool on);
+bool speakerIsOff();
 // The active-low LILYGO board uses a fixed Class D VA2101.
 constexpr bool ampClassFixedD = AMP_ENABLE_LEVEL == LOW;
 extern std::atomic<bool> ampClassD;

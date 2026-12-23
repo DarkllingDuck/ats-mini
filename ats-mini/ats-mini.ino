@@ -3,6 +3,7 @@
 // =================================
 
 #include "Common.h"
+#include "Api.h"
 #include <Wire.h>
 #include "Rotary.h"
 #include "Button.h"
@@ -81,7 +82,7 @@ uint16_t currentSleep = DEFAULT_SLEEP;  // Display sleep timeout, range = 0 to 2
 long elapsedSleep = millis();           // Display sleep timer
 bool dialVolume = false;                // Main-screen dial controls volume
 bool encoderAcceleration = true;        // Accelerate fast encoder rotation
-bool zoomMenu = false;                  // Display zoomed menu item
+bool zoomMenu = true;                   // Display zoomed menu item
 int8_t scrollDirection = 1;             // Menu scroll direction
 #if defined(LILYGO_SI473X)
 bool encoderHalfStep = true;             // T-Embed defaults to half-step decoding
@@ -119,7 +120,9 @@ void setup()
   setenv("TZ", "UTC0", 1);
   tzset();
 
-  // Enable serial port
+  // Enable serial port (large buffer for JSON memory imports)
+  Serial.setRxBufferSize(8192);
+  Serial.setTxBufferSize(4096);
   Serial.begin(115200);
 
   // Encoder pins. Enable internal pull-ups
@@ -813,10 +816,30 @@ void loop()
     elapsedSleep = elapsedCommand = millis();
   }
   else if(!physicalPushAndRotate && (button.wasClicked || button.wasShortPressed))
-    needRedraw |= handleClick(button.wasShortPressed);
+  {
+    // Main screen: click = menu, 250ms hold = volume, 500ms hold = speaker on/off.
+    // Inside menus a 500ms hold keeps its secondary action.
+    if(currentCmd == CMD_NONE && !sleepOn())
+    {
+      elapsedSleep = elapsedCommand = millis();
+      if(button.wasShortPressed)
+      {
+        speakerSet(speakerIsOff());
+        statusShow(speakerIsOff() ? "Speaker off" : "Speaker on");
+      }
+      else currentCmd = !button.isMedium ? CMD_MENU : dialVolume ? CMD_TUNE : CMD_VOLUME;
+      needRedraw = true;
+    }
+    else needRedraw |= handleClick(button.wasShortPressed);
+  }
 
   // Each source executes independently, so simultaneous inputs are not lost.
-  needRedraw |= usbLoop(usbModeIdx);
+  bool apiRedraw = false;
+  // JSON lines are accepted with the USB port set to Off or Ad hoc
+  if(!((usbModeIdx == USB_OFF || usbModeIdx == USB_ADHOC) && apiSerialLoop(usbModeIdx == USB_OFF, apiRedraw)))
+    needRedraw |= usbLoop(usbModeIdx);
+  needRedraw |= apiRedraw;
+  needRedraw |= apiTick();
   needRedraw |= bleLoop(bleModeIdx);
   needRedraw |= tcpLoop(tcpModeIdx);
   uint32_t currentTime = millis();

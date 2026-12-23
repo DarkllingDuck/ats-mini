@@ -56,6 +56,7 @@
 // UI Layouts
 #define UI_DEFAULT  0
 #define UI_SMETER   1
+#define UI_BIG      2
 
 // Seek modes
 #define SEEK_DEFAULT  0
@@ -115,6 +116,11 @@ extern int bandIdx;
 extern VfoState vfos[2];
 extern uint8_t vfoIdx;
 extern bool vfoInitialized;
+
+// Current-mode step and bandwidth labels; nullptr past the last entry.
+const char *stepDesc(int idx);
+const char *bandwidthDesc(int idx);
+bool tuneToMemory(const Memory *memory);
 
 void initVfo();
 VfoState captureVfo();

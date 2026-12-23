@@ -319,3 +319,33 @@ The following community projects may be useful if you want a richer remote-contr
 * [Mini-Radio-Control](https://github.com/dustinsterk/Mini-Radio-Control) - another community remote-control project hosted on GitHub. Introduced in [Discussion #101](https://github.com/esp32-si4732/ats-mini/discussions/101#discussioncomment-13848383).
 * [ATS-MINI-Remote](https://github.com/Spectral-Source/ATS-MINI-Remote) - a web-based remote control with a Flask backend and a responsive interface for controlling the receiver from devices on the local network. Introduced in [Discussion #101](https://github.com/esp32-si4732/ats-mini/discussions/101#discussioncomment-14549132).
 * [MemPuck for ATS Mini](https://github.com/n5nbd/mempuck-ats-mini-android/) - an Andoid BLE controller and authoritative VFO/memory app for the ATS Mini receiver.
+
+## Remote app and JSON API
+
+With Wi-Fi enabled, open `http://ats-mini.local/` for the remote app. Without Wi-Fi, run `python pc/serial_web.py --port COM6` and use the same app over USB.
+
+Send one JSON object as an HTTP `POST /api` (with `Content-Type: application/json`), as a WebSocket message on `/ws`, or as a line on USB serial (USB Port `Off` or `Ad hoc`). The web login applies to HTTP and WebSocket.
+
+| Request | Action |
+|---------|--------|
+| `{"cmd":"get"}` | Receiver state |
+| `{"cmd":"options"}` | Bands, modes, steps, bandwidths, themes and settings |
+| `{"cmd":"set","freq":14074000,"mode":"USB","volume":30}` | Any of `freq` (Hz), `band`, `mode`, `step`, `bw`, `vfo`, `volume`, `mute`, `speaker`, `agc`, `squelch`, `softmute`, `avc`, any setting from `options`, `time`, `name` |
+| `{"cmd":"seek","dir":1}` | Seek up (`-1` down), FM and AM |
+| `{"cmd":"key","key":"click"}` | `click`, `press`, `left`, `right` |
+| `{"cmd":"memories"}` | Used memory slots |
+| `{"cmd":"setMemory","slot":1,"freq":104500000,"mode":"FM","name":"Radio"}` | Write a slot (`freq` 0 clears it) |
+| `{"cmd":"setMemories","list":[...],"replace":true}` | Write many slots |
+| `{"cmd":"save","slot":2,"name":"Here"}` / `{"cmd":"recall","slot":2}` | Store or tune a slot |
+| `{"cmd":"sweep","points":100,"step":100000}` | Signal sweep in the current band (mutes meanwhile) |
+| `{"cmd":"wifi","mode":2,"networks":[{"ssid":"home","pass":"secret"}]}` | Set Wi-Fi (`mode`: 0 Off, 1 AP, 2 AP+Connect, 3 Connect, 4 Sync) |
+
+`speaker:false` switches off only the built-in speaker; `mute:true` silences everything.
+
+### Sound over Wi-Fi
+
+The receiver has no audio path into the ESP32, so this needs a hardware mod: an I2S ADC such as a PCM1808 (slave mode) fed from the headphone output, with BCK on GPIO11, LRCK on GPIO12, DOUT on GPIO13 and SCKI on GPIO14. Then press **Listen here** in the app.
+
+### SDR++ and SDR#
+
+`python pc/rtltcp_bridge.py` offers an RTL-TCP server on port 1234. The samples are synthesized from signal sweeps: the waterfall and tuning work, demodulation does not.

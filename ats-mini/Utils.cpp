@@ -166,9 +166,23 @@ const char *getMACAddress()
 std::atomic<bool> ampClassD{ampClassFixedD};
 
 // Startup and hardware mute both hold the amp off for more than 100 us.
+static bool speakerOff = false;
+
+bool speakerIsOff() { return speakerOff; }
+
+void speakerSet(bool on)
+{
+  if(speakerOff == !on) return;
+  speakerOff = !on;
+  if(speakerOff) digitalWrite(PIN_AMP_EN, !AMP_ENABLE_LEVEL);
+  // Without the clamp a muted receiver keeps the amplifier off anyway
+  else if(!muteOn(MUTE_FORCE) || (AUDIO_MUTE >= 0 && audioClamp)) enableAmp();
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
 void enableAmp()
 {
-  if(digitalRead(PIN_AMP_EN) == AMP_ENABLE_LEVEL) return;
+  if(speakerOff || digitalRead(PIN_AMP_EN) == AMP_ENABLE_LEVEL) return;
   if(!ampClassFixedD && ampClassD)
   {
     // NS4160 Class D needs two rising edges with short HIGH and LOW intervals.
